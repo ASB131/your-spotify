@@ -1,0 +1,62 @@
+.content {
+  padding: var(--page-padding);
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 16px;
+}
+
+.reviewControls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.reviewLabel {
+  margin-bottom: 12px;
+}
+
+.sectionHead {
+  margin: 16px 0 8px 0;
+}
+
+.list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.list li {
+  margin-bottom: 8px;
+}
+
+.compareCols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media screen and (max-width: 900px) {
+  .compareCols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.goalRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.genreRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.replayBlock {
+  grid-column: 1 / -1;
+}

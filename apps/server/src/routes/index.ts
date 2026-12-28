@@ -56,6 +56,9 @@ const settingsSchema = z.object({
     .nullable()
     .transform((e) => e ?? undefined)
     .optional(),
+  weeklyMinutesGoal: z
+    .union([z.number().min(0).max(24 * 7 * 60), z.null()])
+    .optional(),
 });
 
 router.post("/settings", logged, async (req, res) => {

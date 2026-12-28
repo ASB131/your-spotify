@@ -71,6 +71,17 @@ export class SpotifyAPI {
     return res.data as SpotifyMe;
   }
 
+  public async getCurrentlyPlaying() {
+    const client = await this.checkToken();
+    const res = await client.get("/me/player/currently-playing", {
+      priority: "high",
+    });
+    if (res.status === 204 || !res.data) {
+      return null;
+    }
+    return res.data;
+  }
+
   public async playlists() {
     const items: SpotifyPlaylist[] = [];
 

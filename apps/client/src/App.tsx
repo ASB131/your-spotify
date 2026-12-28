@@ -26,6 +26,7 @@ import { selectDarkMode } from "./services/redux/modules/user/selector";
 import PlaylistDialog from "./components/PlaylistDialog";
 import TrackStats from "./scenes/TrackStats";
 import LongestSessions from "./scenes/LongestSessions";
+import Insights from "./scenes/Insights";
 import AlbumStats from "./scenes/AlbumStats";
 import Benchmarks from "./scenes/Benchmarks";
 import ApiEndpointSetToFronted from "./scenes/Error/ApiEndpointSetToFronted";
@@ -79,6 +80,14 @@ function App() {
                   element={
                     <PrivateRoute>
                       <AllStats />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/insights"
+                  element={
+                    <PrivateRoute>
+                      <Insights />
                     </PrivateRoute>
                   }
                 />

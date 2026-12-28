@@ -21,6 +21,7 @@ export interface User {
     timezone: string | null | undefined;
     dateFormat: string;
     blacklistedArtists: string[] | undefined;
+    weeklyMinutesGoal?: number | null;
   };
   publicToken: string | null;
   firstListenedAt: string;

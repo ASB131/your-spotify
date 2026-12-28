@@ -22,6 +22,7 @@ export interface User {
     timezone: string | undefined;
     dateFormat: string;
     blacklistedArtists: string[];
+    weeklyMinutesGoal: number | null;
   };
   lastImport: string | null;
   publicToken: string | null;
@@ -59,6 +60,7 @@ export const UserSchema = new Schema<User>(
         default: "light",
       },
       blacklistedArtists: [{ type: String }],
+      weeklyMinutesGoal: { type: Number, default: null },
       timezone: { type: String, default: undefined, required: false },
       dateFormat: { type: String, required: true },
     },
