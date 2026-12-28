@@ -40,13 +40,15 @@ h6 {
   --track-options: 34px;
   --radius: 6px;
   --page-padding: 0 16px 16px 16px;
-  --accent: #FB717B;
+  --accent: #1db954;
+  --chart-line: #1db954;
   --header-image-size: 60px;
   --secondary-dark: rgba(255, 255, 255, 0.15);
   --secondary-dark-hover: rgba(255, 255, 255, 0.25);
 }
 
 .dark-vars {
+  --chart-line: #1ed760;
   --content-border: 1px solid rgb(51, 51, 52);
   --hardshadow: 3px 3px 40px -5px rgba(170, 170, 170, 0.437);
 
@@ -75,6 +77,7 @@ h6 {
 }
 
 .light-vars {
+  --content-border: 1px solid rgb(227, 229, 233);
   --shadow: 5px 5px 8px -2px rgba(0,0,0,0.05);
   --hardshadow: 5px 6px 40px -5px rgba(0, 0, 0, 0.2);
 

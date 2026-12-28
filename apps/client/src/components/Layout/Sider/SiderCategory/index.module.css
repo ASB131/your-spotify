@@ -12,7 +12,7 @@
   display: flex;
   margin-bottom: 2px;
   padding: 8px;
-  color: white;
+  color: var(--primary);
   text-decoration: none;
   border-radius: 6px;
   flex-direction: row;
@@ -36,11 +36,11 @@
 }
 
 .link:has(.active) {
-    background-color: var(--secondary-dark);
+  background-color: var(--hover);
 }
 
 .link:hover {
-  background-color: var(--secondary-dark-hover);
+  background-color: var(--hover);
 }
 
 .active {

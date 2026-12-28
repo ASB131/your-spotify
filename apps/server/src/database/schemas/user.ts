@@ -11,6 +11,7 @@ export interface User {
   accessToken: string | null;
   refreshToken: string | null;
   lastTimestamp: number;
+  lastCollectorRunAt: number;
   tracks: Schema.Types.ObjectId[];
   settings: {
     historyLine: boolean;
@@ -36,6 +37,7 @@ export const UserSchema = new Schema<User>(
     accessToken: { type: String, default: null },
     refreshToken: { type: String, default: null },
     lastTimestamp: { type: Number, default: 0 },
+    lastCollectorRunAt: { type: Number, default: 0 },
     tracks: {
       type: [Schema.Types.ObjectId],
       ref: "Infos",
@@ -54,7 +56,7 @@ export const UserSchema = new Schema<User>(
       darkMode: {
         type: String,
         enum: ["follow", "dark", "light"],
-        default: "follow",
+        default: "light",
       },
       blacklistedArtists: [{ type: String }],
       timezone: { type: String, default: undefined, required: false },

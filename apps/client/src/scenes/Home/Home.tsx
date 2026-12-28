@@ -1,6 +1,7 @@
 import { Grid } from "@mui/material";
 import { useSelector } from "react-redux";
 import Header from "../../components/Header";
+import LastCollectorStatus from "../../components/LastCollectorStatus";
 import History from "../../components/History";
 import ArtistsListened from "../../components/ImplementedCards/ArtistsListened";
 import BestArtist from "../../components/ImplementedCards/BestArtist";
@@ -22,10 +23,11 @@ export default function Home() {
   return (
     <div>
       <Header
-        title={`Welcome, ${user.username} 🎉`}
+        title={`Welcome, ${user.username}`}
         tinyTitle="Welcome"
         subtitle="Here is what happened for the period you chose on the right"
       />
+      <LastCollectorStatus />
       <div className={s.content}>
         <Grid container spacing={2} sx={{ alignItems: "stretch" }}>
           <Grid size={{ xs: 12, md: 12, lg: 4 }}>

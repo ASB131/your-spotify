@@ -1,6 +1,6 @@
 import { MongoServerSelectionError } from "mongodb";
 
-import { getCloseTrackId, getUser, getUserCount } from "../database";
+import { getCloseTrackId, getUser, getUserCount, storeInUser } from "../database";
 import { Infos } from "../database/schemas/info";
 import { RecentlyPlayedTrack } from "../database/schemas/track";
 import { User } from "../database/schemas/user";
@@ -40,6 +40,8 @@ const loop = async (user: User) => {
     items.push(...data.items);
     nextUrl = data.next;
   } while (nextUrl);
+
+  await storeInUser("_id", user._id, { lastCollectorRunAt: Date.now() });
 
   const lastTimestamp = Date.now();
 

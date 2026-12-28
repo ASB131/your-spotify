@@ -1,3 +1,7 @@
+# Local Docker volumes (do not commit)
+your_spotify_db/
+your_spotify_imports/
+
 # Logs
 logs
 *.log

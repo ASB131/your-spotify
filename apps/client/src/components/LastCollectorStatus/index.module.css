@@ -1,0 +1,31 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -8px 0 16px 0;
+  padding: 10px 14px;
+  background-color: var(--background);
+  border: var(--content-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+.dot[data-status="warn"] {
+  background-color: #e8a317;
+}
+
+.dot[data-status="error"] {
+  background-color: #e74c3c;
+}
+
+.text {
+  color: var(--text-grey);
+}

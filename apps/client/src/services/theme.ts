@@ -11,7 +11,8 @@ export const useTheme = () => {
   const theme = createTheme({
     palette: {
       mode: isDark ? "dark" : "light",
-      primary: { main: isDark ? "#ffffff" : "#000000" },
+      primary: { main: isDark ? "#ffffff" : "#121212" },
+      success: { main: "#1db954" },
     },
     components: {
       MuiTab: {

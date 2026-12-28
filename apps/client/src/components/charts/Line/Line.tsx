@@ -28,10 +28,10 @@ export default function Line<
           connectNulls
           type="monotone"
           dataKey="y"
-          fill="var(--primary)"
-          stroke="var(--primary)"
+          fill="var(--chart-line)"
+          stroke="var(--chart-line)"
           strokeWidth={2}
-          dot={false}
+          dot={{ fill: "var(--chart-line)", r: 3 }}
         />
         <XAxis
           name="X"

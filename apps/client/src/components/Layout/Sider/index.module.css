@@ -1,8 +1,9 @@
 .root {
   height: 100vh;
   overflow-y: scroll;
-  background-color: black;
-  color: white;
+  background-color: var(--background);
+  color: var(--primary);
+  border-right: var(--content-border);
   padding: 12px;
 }
 
@@ -19,7 +20,8 @@
   margin-top: 8px;
   margin-bottom: 32px;
   margin-left: 8px;
-  color: white;
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .versionwrapper {
