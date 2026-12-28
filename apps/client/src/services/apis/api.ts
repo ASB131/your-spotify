@@ -401,8 +401,16 @@ export const api = {
         distanceToLast: { distance: { subtract: number; info: TrackInfo }[] };
       }[]
     >("/spotify/top/sessions", { start, end }),
-  nowPlaying: () =>
-    get<{ playing: Record<string, unknown> | null }>("/spotify/now-playing"),
+  nowPlaying: async () => {
+    const res = await axios.get<{
+      playing: Record<string, unknown> | null;
+      retryAfterMs?: number;
+    }>("/spotify/now-playing", {
+      params: { token: api.publicToken },
+      validateStatus: (status) => status === 200 || status === 429,
+    });
+    return { data: res.data, status: res.status };
+  },
 };
 
 export const DEFAULT_ITEMS_TO_LOAD = 20;

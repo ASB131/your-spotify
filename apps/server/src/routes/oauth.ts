@@ -9,7 +9,9 @@ import {
   storeInUser,
 } from "../database";
 import { getPrivateData } from "../database/queries/privateData";
+import { HttpError } from "../tools/apis/queueHttpClient";
 import { SpotifyMe } from "../tools/apis/spotifyApi";
+import { spotifyWebApiRateLimitRemainingMs } from "../tools/apis/spotifyWebApiRateLimit";
 import { isSecureRequest, sessionCookieOptions } from "../tools/cookies";
 import { get, getWithDefault } from "../tools/env";
 import { logger } from "../tools/logger";
@@ -113,10 +115,15 @@ router.get("/spotify/callback", withGlobalPreferences, async (req, res) => {
   } catch (e) {
     logger.error(e);
     res.clearCookie(OAUTH_COOKIE_NAME);
-    const reason =
-      e instanceof Error && e.message === "State does not match"
-        ? "state_mismatch"
-        : "oauth_failed";
+    let reason = "oauth_failed";
+    if (e instanceof Error && e.message === "State does not match") {
+      reason = "state_mismatch";
+    } else if (e instanceof HttpError && e.status === 429) {
+      const minutes = Math.ceil(spotifyWebApiRateLimitRemainingMs() / 60_000);
+      return res.redirect(
+        `${get("CLIENT_ENDPOINT")}/login?error=rate_limited&minutes=${minutes}`,
+      );
+    }
     return res.redirect(`${get("CLIENT_ENDPOINT")}/login?error=${reason}`);
   }
 });

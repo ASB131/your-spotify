@@ -5,14 +5,19 @@ import { Infos } from "../database/schemas/info";
 import { RecentlyPlayedTrack } from "../database/schemas/track";
 import { User } from "../database/schemas/user";
 import { HttpError } from "../tools/apis/queueHttpClient";
+import {
+  isSpotifyWebApiRateLimited,
+  spotifyWebApiRateLimitRemainingMs,
+} from "../tools/apis/spotifyWebApiRateLimit";
 import { SpotifyAPI } from "../tools/apis/spotifyApi";
 import { logger } from "../tools/logger";
-import { retryPromise, wait } from "../tools/misc";
+import { wait } from "../tools/misc";
 import { getTracksAlbumsArtists, storeIterationOfLoop } from "./dbTools";
 
-const RETRY = 10;
-
 const loop = async (user: User) => {
+  if (isSpotifyWebApiRateLimited()) {
+    return;
+  }
   logger.info(`[${user.username}]: refreshing...`);
 
   if (!user.accessToken) {
@@ -31,11 +36,7 @@ const loop = async (user: User) => {
   let nextUrl = url;
 
   do {
-    const response = await retryPromise(
-      () => spotifyApi.raw(nextUrl),
-      RETRY,
-      30,
-    );
+    const response = await spotifyApi.raw(nextUrl);
     const { data } = response;
     items.push(...data.items);
     nextUrl = data.next;
@@ -104,6 +105,15 @@ export const dbLoop = async () => {
 
   while (true) {
     try {
+      if (isSpotifyWebApiRateLimited()) {
+        const remaining = spotifyWebApiRateLimitRemainingMs();
+        logger.info(
+          `[DbLoop] Spotify rate limited; skipping sync for ~${Math.ceil(remaining / 60_000)} more minutes`,
+        );
+        await wait(Math.min(WAIT_MS, Math.max(remaining, 30_000)));
+        continue;
+      }
+
       const nbUsers = await getUserCount();
       logger.info(`[DbLoop] starting for ${nbUsers} users`);
       for (let i = 0; i < nbUsers; i += 1) {

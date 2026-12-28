@@ -31,7 +31,8 @@ This repository is a **fork** of [Yooooomi/your_spotify](https://github.com/Yooo
 
 Compared to the default upstream images, this fork includes:
 
-- **Home — now playing** — Shows what is currently playing in Spotify (polls Spotify while you have the app open). After upgrading, use **Settings → Relog to Spotify** once so the extra OAuth scope is granted.
+- **Home — now playing** — Shows what is currently playing in Spotify (light polling while Home is visible). After upgrading, use **Settings → Relog to Spotify** once so the extra OAuth scope is granted.
+- **Spotify rate limits** — On HTTP 429, the server honors Spotify’s `Retry-After`, pauses background sync, and avoids hammering the API (reduces long lockouts). Now playing backs off automatically.
 - **Home — sync status** — Indicates how recently the background collector last ran, with a warning if sync looks stale.
 - **Pre-built Docker images on GHCR** — `ghcr.io/asb131/your-spotify-server` and `ghcr.io/asb131/your-spotify-client`, built on every push to `master` (see [Building images](#building-images)).
 - **Deploy helpers** — [`deploy/docker-compose.yml`](deploy/docker-compose.yml), [`.env.example`](deploy/.env.example), and [`deploy/DEPLOY.md`](deploy/DEPLOY.md) for pull-only installs behind a reverse proxy.

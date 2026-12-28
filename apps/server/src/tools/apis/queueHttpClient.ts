@@ -1,4 +1,9 @@
 import { logger } from "../logger";
+import {
+  isSpotifyWebApiRateLimited,
+  noteSpotifyWebApiRateLimit,
+  spotifyWebApiRateLimitRemainingMs,
+} from "./spotifyWebApiRateLimit";
 
 export type RequestPriority = "normal" | "high";
 
@@ -46,10 +51,11 @@ export class HttpError extends Error {
   }
 }
 
-const DEFAULT_RETRY_429_MAX_ATTEMPTS = 5;
 const DEFAULT_RETRY_AFTER_MS = 1000;
-const MAX_RETRY_AFTER_MS = 5 * 60 * 1000;
-const MAX_RETRY_AFTER_HIGH_PRIORITY_MS = 30 * 1000;
+/** Legacy retries for non-Spotify clients (e.g. GitHub). */
+const LEGACY_RETRY_429_MAX_ATTEMPTS = 3;
+const LEGACY_MAX_RETRY_AFTER_MS = 5 * 60 * 1000;
+const LEGACY_MAX_RETRY_AFTER_HIGH_PRIORITY_MS = 30 * 1000;
 
 function createQueueState(): QueueState {
   return {
@@ -66,6 +72,8 @@ export class QueuedHttpClientFactory {
     private readonly options: {
       baseURL: string;
       headers: Record<string, string>;
+      /** Honor Retry-After globally and fail fast instead of hammering Spotify. */
+      sharedSpotifyWebApiRateLimit?: boolean;
     },
   ) {}
 
@@ -75,6 +83,7 @@ export class QueuedHttpClientFactory {
       this.options.baseURL,
       mergedHeaders,
       this.queueState,
+      this.options.sharedSpotifyWebApiRateLimit === true,
     );
   }
 }
@@ -84,6 +93,7 @@ export class QueuedHttpClient {
     private readonly baseURL: string,
     private readonly headers: Record<string, string>,
     private readonly queueState: QueueState = createQueueState(),
+    private readonly sharedSpotifyWebApiRateLimit = false,
   ) {}
 
   request<T = any>(
@@ -160,6 +170,20 @@ export class QueuedHttpClient {
   }
 
   private async execute<T = any>(queueItem: QueueItem<T>) {
+    if (
+      this.sharedSpotifyWebApiRateLimit &&
+      isSpotifyWebApiRateLimited()
+    ) {
+      throw new HttpError({
+        status: 429,
+        statusText: "Too Many Requests",
+        body: JSON.stringify({
+          error: "spotify_rate_limited",
+          retryAfterMs: spotifyWebApiRateLimitRemainingMs(),
+        }),
+      });
+    }
+
     const url = new URL(queueItem.config.url);
 
     if (queueItem.config.params) {
@@ -190,8 +214,22 @@ export class QueuedHttpClient {
         });
       }
 
+      const parsedRetryAfterMs = this.parseRetryAfterHeader(response);
+
+      if (this.sharedSpotifyWebApiRateLimit) {
+        noteSpotifyWebApiRateLimit(parsedRetryAfterMs);
+        throw new HttpError({
+          status: response.status,
+          statusText: response.statusText,
+          body: JSON.stringify({
+            error: "spotify_rate_limited",
+            retryAfterMs: spotifyWebApiRateLimitRemainingMs(),
+          }),
+        });
+      }
+
       const maxAttempts =
-        queueItem.config.retry429MaxAttempts ?? DEFAULT_RETRY_429_MAX_ATTEMPTS;
+        queueItem.config.retry429MaxAttempts ?? LEGACY_RETRY_429_MAX_ATTEMPTS;
 
       if (queueItem.retry429AttemptCount >= maxAttempts) {
         throw new HttpError({
@@ -204,17 +242,11 @@ export class QueuedHttpClient {
       queueItem.retry429AttemptCount += 1;
       this.requeue(queueItem);
 
-      const parsedRetryAfterMs = this.parseRetryAfterHeader(response);
       const cap =
         queueItem.config.priority === "high"
-          ? MAX_RETRY_AFTER_HIGH_PRIORITY_MS
-          : MAX_RETRY_AFTER_MS;
+          ? LEGACY_MAX_RETRY_AFTER_HIGH_PRIORITY_MS
+          : LEGACY_MAX_RETRY_AFTER_MS;
       const retryAfterMs = Math.min(parsedRetryAfterMs, cap);
-      if (parsedRetryAfterMs > cap) {
-        logger.warn(
-          `Spotify rate limit retry-after ${parsedRetryAfterMs}ms capped to ${retryAfterMs}ms`,
-        );
-      }
       await this.sleep(retryAfterMs);
       return;
     }

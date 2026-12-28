@@ -20,6 +20,7 @@ import {
   getMostListenedSongOfArtist,
   getArtists,
 } from "../database";
+import { HttpError } from "../tools/apis/queueHttpClient";
 import { SpotifyAPI } from "../tools/apis/spotifyApi";
 import {
   CollaborativeMode,
@@ -494,6 +495,19 @@ router.get("/now-playing", logged, async (req, res) => {
     const data = await api.getCurrentlyPlaying();
     res.status(200).send({ playing: data });
   } catch (e) {
+    if (e instanceof HttpError && e.status === 429) {
+      let retryAfterMs = 60_000;
+      try {
+        const body = JSON.parse(e.body) as { retryAfterMs?: number };
+        if (body.retryAfterMs != null) {
+          retryAfterMs = body.retryAfterMs;
+        }
+      } catch {
+        /* use default */
+      }
+      res.status(429).send({ playing: null, retryAfterMs });
+      return;
+    }
     logger.warn("now-playing failed", e);
     res.status(200).send({ playing: null });
   }

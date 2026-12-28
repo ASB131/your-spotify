@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../services/apis/api";
 import { Album } from "../../services/types";
 import { getImage } from "../../services/tools";
@@ -14,30 +14,69 @@ interface NowPlayingPayload {
   is_playing?: boolean;
 }
 
-const POLL_MS = 5000;
+const POLL_MS = 20_000;
 
 export default function NowPlayingStrip() {
   const [data, setData] = useState<NowPlayingPayload | null>(null);
+  const backoffUntilRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
+    let timeoutId = 0;
+
+    const schedule = (delayMs: number) => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => {
+        void load();
+      }, delayMs);
+    };
+
     const load = async () => {
+      if (cancelled) {
+        return;
+      }
+      if (document.visibilityState === "hidden") {
+        schedule(POLL_MS);
+        return;
+      }
+      if (Date.now() < backoffUntilRef.current) {
+        schedule(backoffUntilRef.current - Date.now());
+        return;
+      }
       try {
-        const { data: res } = await api.nowPlaying();
-        if (!cancelled) {
-          setData(res.playing as NowPlayingPayload | null);
+        const { data: res, status } = await api.nowPlaying();
+        if (cancelled) {
+          return;
         }
+        if (status === 429) {
+          const retryAfterMs =
+            (res as { retryAfterMs?: number }).retryAfterMs ?? POLL_MS * 3;
+          backoffUntilRef.current = Date.now() + retryAfterMs;
+          schedule(retryAfterMs);
+          return;
+        }
+        setData(res.playing as NowPlayingPayload | null);
+        schedule(POLL_MS);
       } catch {
         if (!cancelled) {
           setData(null);
+          schedule(POLL_MS);
         }
       }
     };
-    load();
-    const id = window.setInterval(load, POLL_MS);
+
+    void load();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void load();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      window.clearTimeout(timeoutId);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 

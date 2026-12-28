@@ -15,7 +15,9 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(
     LocalStorage.get(REMEMBER_ME_KEY) === "true",
   );
-  const loginError = new URLSearchParams(window.location.search).get("error");
+  const loginParams = new URLSearchParams(window.location.search);
+  const loginError = loginParams.get("error");
+  const rateLimitMinutes = loginParams.get("minutes");
 
   useEffect(() => {
     if (user) {
@@ -50,7 +52,9 @@ export default function Login() {
         <Text size="normal" className={s.welcome}>
           {loginError === "state_mismatch"
             ? "Login expired or was interrupted. Close other login tabs and try again."
-            : "Spotify login failed. Wait a moment if rate-limited, then try again."}
+            : loginError === "rate_limited"
+              ? `Spotify is rate-limiting this app. Wait about ${rateLimitMinutes ?? "60"} minutes, close extra YourSpotify tabs, then try login once.`
+              : "Spotify login failed. Wait a moment if rate-limited, then try again."}
         </Text>
       ) : null}
       <div>
