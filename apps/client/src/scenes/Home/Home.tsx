@@ -28,8 +28,10 @@ export default function Home() {
         tinyTitle="Welcome"
         subtitle="Here is what happened for the period you chose on the right"
       />
-      <LastCollectorStatus />
-      <NowPlayingStrip />
+      <div className={s.statusBanner}>
+        <LastCollectorStatus />
+        <NowPlayingStrip />
+      </div>
       <div className={s.content}>
         <Grid container spacing={2} sx={{ alignItems: "stretch" }}>
           <Grid size={{ xs: 12, md: 12, lg: 4 }}>

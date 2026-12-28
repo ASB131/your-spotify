@@ -49,20 +49,35 @@ export default function NowPlayingStrip() {
   const artists = item.artists?.map((a) => a.name).join(", ") ?? "";
 
   return (
-    <div className={s.root}>
-      <Text size="small" greyed className={s.label}>
-        {isPlaying ? "Now playing" : "Paused on Spotify"}
-      </Text>
+    <div className={s.root} role="status" aria-live="polite">
+      <div className={s.status}>
+        <Text
+          size="small"
+          element="span"
+          className={s.badge}
+          data-playing={isPlaying ? "true" : "false"}>
+          {isPlaying ? "Live" : "Paused"}
+        </Text>
+        {isPlaying ? (
+          <div className={s.equalizer} aria-hidden>
+            <span />
+            <span />
+            <span />
+          </div>
+        ) : (
+          <span className={s.pausedDot} aria-hidden />
+        )}
+      </div>
       <img
         className={s.cover}
         src={getImage(item.album as Album | undefined)}
         alt=""
       />
       <div className={s.meta}>
-        <Text size="normal" element="div" className={s.track}>
+        <Text size="big" element="div" className={s.track}>
           {item.name}
         </Text>
-        <Text size="small" greyed>
+        <Text size="normal" greyed className={s.artists}>
           {artists}
         </Text>
       </div>

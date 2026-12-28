@@ -7,6 +7,7 @@ import {
   TextField,
   Button,
   Grid,
+  LinearProgress,
 } from "@mui/material";
 import { useSelector } from "react-redux";
 import Header from "../../components/Header";
@@ -23,44 +24,76 @@ import { useAppDispatch } from "../../services/redux/tools";
 import { checkLogged } from "../../services/redux/modules/user/thunk";
 import s from "./index.module.css";
 
-function StatBlock({
-  plays,
-  uniqueTracks,
-  uniqueArtists,
-  minutesListened,
+function MetricGrid({
+  items,
 }: {
+  items: { value: number | string; label: string }[];
+}) {
+  return (
+    <div className={s.statGrid}>
+      {items.map((item) => (
+        <div key={item.label} className={s.statTile}>
+          <Text size="huge">{item.value}</Text>
+          <Text size="small" greyed>
+            {item.label}
+          </Text>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PeriodSummaryBlock(props: {
   plays: number;
   uniqueTracks: number;
   uniqueArtists: number;
   minutesListened: number;
 }) {
   return (
-    <div className={s.summaryGrid}>
-      <div>
-        <Text size="huge">{plays}</Text>
-        <Text size="small" greyed>
-          plays
-        </Text>
-      </div>
-      <div>
-        <Text size="huge">{minutesListened}</Text>
-        <Text size="small" greyed>
-          minutes
-        </Text>
-      </div>
-      <div>
-        <Text size="huge">{uniqueTracks}</Text>
-        <Text size="small" greyed>
-          unique tracks
-        </Text>
-      </div>
-      <div>
-        <Text size="huge">{uniqueArtists}</Text>
-        <Text size="small" greyed>
-          artists
-        </Text>
-      </div>
-    </div>
+    <MetricGrid
+      items={[
+        { value: props.plays, label: "plays" },
+        { value: props.minutesListened, label: "minutes" },
+        { value: props.uniqueTracks, label: "unique tracks" },
+        { value: props.uniqueArtists, label: "artists" },
+      ]}
+    />
+  );
+}
+
+function RankedTracks({ items }: { items: any[] }) {
+  return (
+    <ol className={s.rankList}>
+      {items.map((row, index) => (
+        <li key={row._id} className={s.rankRow}>
+          <Text size="normal" element="span" className={s.rankIndex}>
+            #{index + 1}
+          </Text>
+          <InlineTrack track={row.track} size="normal" />
+          <Text size="small" greyed className={s.rankMeta}>
+            {row.count} plays · {msToMinutes(row.duration_ms ?? 0)} min
+          </Text>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function RankedArtists({ items }: { items: any[] }) {
+  return (
+    <ol className={s.rankList}>
+      {items.map((row, index) => (
+        <li key={row._id} className={s.rankRow}>
+          <Text size="normal" element="span" className={s.rankIndex}>
+            #{index + 1}
+          </Text>
+          <InlineArtist artist={row.artist} size="normal" />
+          <Text size="small" greyed className={s.rankMeta}>
+            {row.count} plays
+          </Text>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -106,6 +139,19 @@ export default function Insights() {
     setStreakTick((t) => t + 1);
   };
 
+  const goalPercent =
+    streaks?.weeklyMinutesGoal != null && streaks.weeklyMinutesGoal > 0
+      ? Math.min(
+          100,
+          Math.round(
+            (streaks.thisWeekMinutes / streaks.weeklyMinutesGoal) * 100,
+          ),
+        )
+      : null;
+
+  const maxGenrePlays =
+    genres && genres.length > 0 ? Math.max(...genres.map((g) => g.plays)) : 1;
+
   return (
     <div>
       <Header
@@ -114,9 +160,10 @@ export default function Insights() {
         subtitle="Reviews, comparisons, streaks, genres, and discovery for the period on the right."
       />
       <div className={s.content}>
-        <Grid container spacing={2}>
+        <Grid container spacing={2} sx={{ alignItems: "stretch" }}>
           <Grid size={{ xs: 12 }}>
             <TitleCard
+              fade
               title="Your review"
               right={
                 <div className={s.reviewControls}>
@@ -164,37 +211,24 @@ export default function Insights() {
               {!review && <Loader />}
               {review && (
                 <>
-                  <Text size="normal" greyed className={s.reviewLabel}>
+                  <Text size="big" weight="bold" className={s.reviewLabel}>
                     {review.label}
                   </Text>
-                  <StatBlock {...review.summary} />
-                  <Text size="big" weight="bold" className={s.sectionHead}>
-                    Top tracks
-                  </Text>
-                  <ol className={s.list}>
-                    {review.topSongs.map((row: any) => (
-                      <li key={row._id}>
-                        <InlineTrack track={row.track} size="normal" />
-                        <Text size="small" greyed>
-                          {row.count} plays ·{" "}
-                          {msToMinutes(row.duration_ms ?? 0)} min
-                        </Text>
-                      </li>
-                    ))}
-                  </ol>
-                  <Text size="big" weight="bold" className={s.sectionHead}>
-                    Top artists
-                  </Text>
-                  <ol className={s.list}>
-                    {review.topArtists.map((row: any) => (
-                      <li key={row._id}>
-                        <InlineArtist artist={row.artist} size="normal" />
-                        <Text size="small" greyed>
-                          {row.count} plays
-                        </Text>
-                      </li>
-                    ))}
-                  </ol>
+                  <PeriodSummaryBlock {...review.summary} />
+                  <div className={s.reviewSplit}>
+                    <div>
+                      <Text size="big" weight="bold" className={s.sectionHead}>
+                        Top tracks
+                      </Text>
+                      <RankedTracks items={review.topSongs} />
+                    </div>
+                    <div>
+                      <Text size="big" weight="bold" className={s.sectionHead}>
+                        Top artists
+                      </Text>
+                      <RankedArtists items={review.topArtists} />
+                    </div>
+                  </div>
                 </>
               )}
             </TitleCard>
@@ -202,6 +236,7 @@ export default function Insights() {
 
           <Grid size={{ xs: 12, md: 6 }}>
             <TitleCard
+              fade
               title="Period comparison"
               right={
                 <FormControl size="small">
@@ -220,19 +255,19 @@ export default function Insights() {
               {!compare && <Loader />}
               {compare && (
                 <div className={s.compareCols}>
-                  <div>
+                  <div className={s.comparePane}>
                     <Text size="normal" weight="bold">
                       Selected period
                     </Text>
-                    <StatBlock {...compare.current} />
+                    <PeriodSummaryBlock {...compare.current} />
                   </div>
-                  <div>
+                  <div className={s.comparePane}>
                     <Text size="normal" weight="bold">
                       {compareMode === "year_ago"
                         ? "Year ago"
                         : "Earlier period"}
                     </Text>
-                    <StatBlock {...compare.baseline} />
+                    <PeriodSummaryBlock {...compare.baseline} />
                   </div>
                 </div>
               )}
@@ -240,49 +275,48 @@ export default function Insights() {
           </Grid>
 
           <Grid size={{ xs: 12, md: 6 }}>
-            <TitleCard title="Streaks & weekly goal">
+            <TitleCard fade title="Streaks & weekly goal">
               {!streaks && <Loader />}
               {streaks && (
                 <>
-                  <div className={s.summaryGrid}>
-                    <div>
-                      <Text size="huge">{streaks.currentStreakDays}</Text>
-                      <Text size="small" greyed>
-                        current streak (days)
+                  <MetricGrid
+                    items={[
+                      {
+                        value: streaks.currentStreakDays,
+                        label: "current streak (days)",
+                      },
+                      {
+                        value: streaks.longestStreakDays,
+                        label: "longest streak",
+                      },
+                      {
+                        value: streaks.thisWeekMinutes,
+                        label: "minutes this week",
+                      },
+                      {
+                        value: streaks.daysWithListening,
+                        label: "days with listening",
+                      },
+                    ]}
+                  />
+                  {(goalPercent != null || streaks.weeklyMinutesGoal != null) && (
+                    <div className={s.goalBlock}>
+                      <Text size="normal">
+                        Weekly goal:{" "}
+                        <Text element="strong" size="normal">
+                          {streaks.weeklyMinutesGoal} min
+                        </Text>
+                        {goalPercent != null && ` (${goalPercent}%)`}
                       </Text>
-                    </div>
-                    <div>
-                      <Text size="huge">{streaks.longestStreakDays}</Text>
-                      <Text size="small" greyed>
-                        longest streak
-                      </Text>
-                    </div>
-                    <div>
-                      <Text size="huge">{streaks.thisWeekMinutes}</Text>
-                      <Text size="small" greyed>
-                        minutes this week
-                      </Text>
-                    </div>
-                    <div>
-                      <Text size="huge">{streaks.daysWithListening}</Text>
-                      <Text size="small" greyed>
-                        days with listening
-                      </Text>
-                    </div>
-                  </div>
-                  {streaks.weeklyMinutesGoal != null && (
-                    <Text size="normal">
-                      Weekly goal: {streaks.weeklyMinutesGoal} minutes (
-                      {Math.min(
-                        100,
-                        Math.round(
-                          (streaks.thisWeekMinutes /
-                            streaks.weeklyMinutesGoal) *
-                            100,
-                        ),
+                      {goalPercent != null && (
+                        <LinearProgress
+                          className={s.goalProgress}
+                          variant="determinate"
+                          value={goalPercent}
+                          color="success"
+                        />
                       )}
-                      %)
-                    </Text>
+                    </div>
                   )}
                   <div className={s.goalRow}>
                     <TextField
@@ -307,28 +341,26 @@ export default function Insights() {
           </Grid>
 
           <Grid size={{ xs: 12, md: 6 }}>
-            <TitleCard title="Discovery">
+            <TitleCard fade title="Discovery">
               {!discovery && <Loader />}
               {discovery && (
-                <div className={s.summaryGrid}>
-                  <div>
-                    <Text size="huge">{discovery.discoveryPercent}%</Text>
-                    <Text size="small" greyed>
-                      first-time listens
-                    </Text>
-                  </div>
-                  <div>
-                    <Text size="huge">{discovery.rediscoveryPercent}%</Text>
-                    <Text size="small" greyed>
-                      replays
-                    </Text>
-                  </div>
-                  <div>
-                    <Text size="huge">{discovery.artistDiversityIndex}</Text>
-                    <Text size="small" greyed>
-                      artist diversity (0–1)
-                    </Text>
-                  </div>
+                <>
+                  <MetricGrid
+                    items={[
+                      {
+                        value: `${discovery.discoveryPercent}%`,
+                        label: "first-time listens",
+                      },
+                      {
+                        value: `${discovery.rediscoveryPercent}%`,
+                        label: "replays",
+                      },
+                      {
+                        value: discovery.artistDiversityIndex,
+                        label: "artist diversity (0–1)",
+                      },
+                    ]}
+                  />
                   {discovery.mostReplayed?.track && (
                     <div className={s.replayBlock}>
                       <Text size="small" greyed>
@@ -340,28 +372,40 @@ export default function Insights() {
                       />
                     </div>
                   )}
-                </div>
+                </>
               )}
             </TitleCard>
           </Grid>
 
           <Grid size={{ xs: 12, md: 6 }}>
-            <TitleCard title="Top genres">
+            <TitleCard fade title="Top genres">
               {!genres && <Loader />}
               {genres && genres.length === 0 && (
-                <Text size="normal" greyed>
-                  No genre data yet — artist genres fill in as Spotify provides
-                  them.
+                <Text size="normal" greyed className={s.emptyHint}>
+                  No genre data for this period. Genres are loaded from Spotify
+                  for your top artists — try refreshing after sync.
                 </Text>
               )}
               {genres && genres.length > 0 && (
-                <ol className={s.list}>
+                <ol className={s.genreList}>
                   {genres.map((g) => (
                     <li key={g.genre} className={s.genreRow}>
-                      <Text size="normal">{g.genre}</Text>
-                      <Text size="small" greyed>
-                        {g.plays} plays · {g.minutes} min
-                      </Text>
+                      <div className={s.genreHeader}>
+                        <Text size="normal" weight="bold">
+                          {g.genre}
+                        </Text>
+                        <Text size="small" greyed>
+                          {g.plays} plays · {g.minutes} min
+                        </Text>
+                      </div>
+                      <div className={s.genreBarTrack}>
+                        <div
+                          className={s.genreBarFill}
+                          style={{
+                            width: `${Math.max(4, (g.plays / maxGenrePlays) * 100)}%`,
+                          }}
+                        />
+                      </div>
                     </li>
                   ))}
                 </ol>

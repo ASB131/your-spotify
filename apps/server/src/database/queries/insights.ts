@@ -8,8 +8,10 @@ import {
   subYears,
 } from "date-fns";
 
+import { SpotifyAPI } from "../../tools/apis/spotifyApi";
+import { compact } from "../../tools/utils";
 import { Timesplit } from "../../tools/types";
-import { InfosModel } from "../Models";
+import { ArtistModel, InfosModel } from "../Models";
 import { User } from "../schemas/user";
 import { getBest, ItemType, getSongsPer } from "./stats";
 import { basicMatch, getGroupByDateProjection } from "./statsTools";
@@ -282,10 +284,10 @@ export const getDiscoveryMetrics = async (
 };
 
 export const getTopGenres = async (user: User, start: Date, end: Date) => {
-  const rows = await InfosModel.aggregate<{
+  const artistPlays = await InfosModel.aggregate<{
     _id: string;
-    plays: number;
-    minutes: number;
+    count: number;
+    durationMs: number;
   }>([
     ...basicMatch(user._id, start, end),
     {
@@ -295,39 +297,66 @@ export const getTopGenres = async (user: User, start: Date, end: Date) => {
         durationMs: { $sum: "$durationMs" },
       },
     },
-    {
-      $lookup: {
-        from: "artists",
-        localField: "_id",
-        foreignField: "id",
-        as: "artist",
-      },
-    },
-    { $unwind: "$artist" },
-    {
-      $project: {
-        count: 1,
-        durationMs: 1,
-        genres: { $ifNull: ["$artist.genres", []] },
-      },
-    },
-    { $unwind: { path: "$genres", preserveNullAndEmptyArrays: true } },
-    {
-      $group: {
-        _id: { $ifNull: ["$genres", "(unknown)"] },
-        plays: { $sum: "$count" },
-        minutes: { $sum: { $divide: ["$durationMs", 60_000] } },
-      },
-    },
-    { $sort: { plays: -1 } },
-    { $limit: 15 },
+    { $sort: { count: -1 } },
+    { $limit: 80 },
   ]);
 
-  return rows.map((r) => ({
-    genre: r._id,
-    plays: Math.round(r.plays),
-    minutes: Math.round(r.minutes),
-  }));
+  const artistIds = artistPlays.map((row) => row._id).filter(Boolean);
+  if (artistIds.length === 0) {
+    return [];
+  }
+
+  const stored = await ArtistModel.find({ id: { $in: artistIds } }).select({
+    id: 1,
+    genres: 1,
+  });
+  const genresByArtistId = new Map(
+    stored.map((artist) => [artist.id, artist.genres ?? []]),
+  );
+
+  const missingGenreIds = artistIds.filter(
+    (id) => (genresByArtistId.get(id)?.length ?? 0) === 0,
+  );
+  if (missingGenreIds.length > 0) {
+    const spotify = new SpotifyAPI(user._id.toString());
+    const fetched = compact(
+      await spotify.getArtists(missingGenreIds.slice(0, 50)),
+    );
+    await Promise.all(
+      fetched.map((artist) => {
+        genresByArtistId.set(artist.id, artist.genres ?? []);
+        return ArtistModel.updateOne(
+          { id: artist.id },
+          { $set: { genres: artist.genres ?? [] } },
+        );
+      }),
+    );
+  }
+
+  const totals = new Map<string, { plays: number; minutes: number }>();
+  for (const row of artistPlays) {
+    const genres = genresByArtistId.get(row._id) ?? [];
+    if (genres.length === 0) {
+      continue;
+    }
+    const weight = 1 / genres.length;
+    const minutes = row.durationMs / 60_000;
+    for (const genre of genres) {
+      const prev = totals.get(genre) ?? { plays: 0, minutes: 0 };
+      prev.plays += row.count * weight;
+      prev.minutes += minutes * weight;
+      totals.set(genre, prev);
+    }
+  }
+
+  return [...totals.entries()]
+    .map(([genre, { plays, minutes }]) => ({
+      genre,
+      plays: Math.round(plays),
+      minutes: Math.round(minutes),
+    }))
+    .sort((a, b) => b.plays - a.plays)
+    .slice(0, 15);
 };
 
 export const getReview = async (
