@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
-    "date-fns": "^4.4.0",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "express-basic-auth": "^1.2.1",

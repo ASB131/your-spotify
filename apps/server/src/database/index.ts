@@ -5,7 +5,6 @@ import { logger } from "../tools/logger";
 import { wait } from "../tools/misc";
 
 export * from "./queries/stats";
-export * from "./queries/insights";
 export * from "./queries/user";
 export * from "./queries/global";
 export * from "./queries/artist";

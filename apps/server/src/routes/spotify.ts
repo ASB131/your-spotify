@@ -19,12 +19,6 @@ import {
   getBestOfHour,
   getMostListenedSongOfArtist,
   getArtists,
-  getPeriodSummary,
-  getComparisonRange,
-  getListeningStreaks,
-  getDiscoveryMetrics,
-  getTopGenres,
-  getReview,
 } from "../database";
 import { SpotifyAPI } from "../tools/apis/spotifyApi";
 import {
@@ -505,61 +499,3 @@ router.get("/now-playing", logged, async (req, res) => {
   }
 });
 
-router.get("/insights/summary", isLoggedOrGuest, async (req, res) => {
-  const { user } = req as LoggedRequest;
-  const { start, end } = validate(req.query, interval);
-  const summary = await getPeriodSummary(user, start, end);
-  res.status(200).send(summary);
-});
-
-const compareSchema = interval.extend({
-  mode: z.enum(["previous_period", "year_ago"]),
-});
-
-router.get("/insights/compare", isLoggedOrGuest, async (req, res) => {
-  const { user } = req as LoggedRequest;
-  const { start, end, mode } = validate(req.query, compareSchema);
-  const other = getComparisonRange(start, end, mode);
-  const [current, baseline] = await Promise.all([
-    getPeriodSummary(user, start, end),
-    getPeriodSummary(user, other.start, other.end),
-  ]);
-  res.status(200).send({
-    mode,
-    current,
-    baseline,
-    baselineRange: other,
-  });
-});
-
-router.get("/insights/streaks", isLoggedOrGuest, async (req, res) => {
-  const { user } = req as LoggedRequest;
-  const data = await getListeningStreaks(user);
-  res.status(200).send(data);
-});
-
-router.get("/insights/discovery", isLoggedOrGuest, async (req, res) => {
-  const { user } = req as LoggedRequest;
-  const { start, end } = validate(req.query, interval);
-  const data = await getDiscoveryMetrics(user, start, end);
-  res.status(200).send(data);
-});
-
-router.get("/insights/genres", isLoggedOrGuest, async (req, res) => {
-  const { user } = req as LoggedRequest;
-  const { start, end } = validate(req.query, interval);
-  const data = await getTopGenres(user, start, end);
-  res.status(200).send(data);
-});
-
-const reviewSchema = z.object({
-  year: z.preprocess(toNumber, z.number().min(2000).max(2100)),
-  month: z.preprocess(toNumber, z.number().min(1).max(12).optional()),
-});
-
-router.get("/insights/review", isLoggedOrGuest, async (req, res) => {
-  const { user } = req as LoggedRequest;
-  const { year, month } = validate(req.query, reviewSchema);
-  const data = await getReview(user, year, month);
-  res.status(200).send(data);
-});

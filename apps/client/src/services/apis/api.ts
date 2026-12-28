@@ -403,52 +403,6 @@ export const api = {
     >("/spotify/top/sessions", { start, end }),
   nowPlaying: () =>
     get<{ playing: Record<string, unknown> | null }>("/spotify/now-playing"),
-  insightsCompare: (
-    start: Date,
-    end: Date,
-    mode: "previous_period" | "year_ago",
-  ) =>
-    get<{
-      mode: string;
-      current: {
-        plays: number;
-        uniqueTracks: number;
-        uniqueArtists: number;
-        minutesListened: number;
-      };
-      baseline: {
-        plays: number;
-        uniqueTracks: number;
-        uniqueArtists: number;
-        minutesListened: number;
-      };
-    }>("/spotify/insights/compare", { start, end, mode }),
-  insightsStreaks: (_refresh?: number) =>
-    get<{
-      currentStreakDays: number;
-      longestStreakDays: number;
-      daysWithListening: number;
-      thisWeekMinutes: number;
-      weeklyMinutesGoal: number | null;
-    }>("/spotify/insights/streaks", { _refresh }),
-  insightsDiscovery: (start: Date, end: Date) =>
-    get<{
-      plays: number;
-      discoveryPercent: number;
-      rediscoveryPercent: number;
-      artistDiversityIndex: number;
-      mostReplayed: {
-        playCount: number;
-        track: Track | null;
-      } | null;
-    }>("/spotify/insights/discovery", { start, end }),
-  insightsGenres: (start: Date, end: Date) =>
-    get<{ genre: string; plays: number; minutes: number }[]>(
-      "/spotify/insights/genres",
-      { start, end },
-    ),
-  insightsReview: (year: number, month?: number) =>
-    get<any>("/spotify/insights/review", { year, month }),
 };
 
 export const DEFAULT_ITEMS_TO_LOAD = 20;
