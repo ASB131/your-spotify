@@ -1,10 +1,10 @@
-# Pull pre-built images from GitHub Actions (GHCR). Set env in .env before starting.
+# Local / simple deploy — see deploy/docker-compose.yml for path-based home-server layout.
 services:
   server:
-    image: ghcr.io/asb131/your-spotify-server:latest
+    image: ghcr.io/asb131/your-spotify-server:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${SERVER_HOST_PORT:-8080}:8080"
     depends_on:
       mongo:
         condition: service_healthy
@@ -15,25 +15,34 @@ services:
       SPOTIFY_SECRET: ${SPOTIFY_SECRET:?Set SPOTIFY_SECRET in .env}
       MONGO_ENDPOINT: mongodb://mongo:27017/your_spotify
       LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ${SERVER_IMPORT_CACHE:-./your_spotify_imports}:/tmp/imports
 
   web:
-    image: ghcr.io/asb131/your-spotify-client:latest
+    image: ghcr.io/asb131/your-spotify-client:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${WEB_HOST_PORT:-3000}:3000"
     depends_on:
       - server
     environment:
       API_ENDPOINT: ${API_ENDPOINT:-http://127.0.0.1:8080}
 
   mongo:
-    container_name: your_spotify_mongo
     image: mongo:8
     restart: unless-stopped
     volumes:
-      - ./your_spotify_db:/data/db
+      - ${MONGO_DATA:-./your_spotify_db}:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "mongodb://127.0.0.1:27017", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "mongodb://127.0.0.1:27017",
+          "--eval",
+          "db.runCommand({ ping: 1 }).ok",
+        ]
       interval: 10s
       timeout: 5s
       retries: 8

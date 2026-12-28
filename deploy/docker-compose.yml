@@ -1,0 +1,53 @@
+# Pull-only deploy: images from GitHub Actions (GHCR).
+# Configure paths and public URLs in .env (see deploy/.env.example).
+
+services:
+  server:
+    image: ghcr.io/asb131/your-spotify-server:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${SERVER_BIND:-0.0.0.0}:${SERVER_HOST_PORT:-18180}:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      API_ENDPOINT: ${API_ENDPOINT:?Set public API URL in .env}
+      CLIENT_ENDPOINT: ${CLIENT_ENDPOINT:?Set public web URL in .env}
+      SPOTIFY_PUBLIC: ${SPOTIFY_PUBLIC:?Set SPOTIFY_PUBLIC in .env}
+      SPOTIFY_SECRET: ${SPOTIFY_SECRET:?Set SPOTIFY_SECRET in .env}
+      MONGO_ENDPOINT: mongodb://mongo:27017/your_spotify
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TIMEZONE: ${TIMEZONE:-Europe/London}
+      CORS: ${CORS:-}
+    volumes:
+      - ${SERVER_IMPORT_CACHE:-./cache/imports}:/tmp/imports
+
+  web:
+    image: ghcr.io/asb131/your-spotify-client:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND:-0.0.0.0}:${WEB_HOST_PORT:-13001}:3000"
+    depends_on:
+      - server
+    environment:
+      API_ENDPOINT: ${API_ENDPOINT:?Set public API URL in .env}
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - ${MONGO_DATA:?Set MONGO_DATA to an absolute path}:/data/db
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "mongodb://127.0.0.1:27017",
+          "--eval",
+          "db.runCommand({ ping: 1 }).ok",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
