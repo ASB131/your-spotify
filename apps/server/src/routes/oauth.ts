@@ -10,6 +10,7 @@ import {
 } from "../database";
 import { getPrivateData } from "../database/queries/privateData";
 import { SpotifyMe } from "../tools/apis/spotifyApi";
+import { isSecureRequest, sessionCookieOptions } from "../tools/cookies";
 import { get, getWithDefault } from "../tools/env";
 import { logger } from "../tools/logger";
 import {
@@ -28,11 +29,7 @@ function storeTokenInCookie(
   response: Response,
   token: string,
 ) {
-  response.cookie("token", token, {
-    sameSite: "strict",
-    httpOnly: true,
-    secure: request.secure,
-  });
+  response.cookie("token", token, sessionCookieOptions(request));
 }
 
 const OAUTH_COOKIE_NAME = "oauth";
@@ -59,7 +56,8 @@ router.get("/spotify", async (req, res) => {
   res.cookie(OAUTH_COOKIE_NAME, oauthCookie, {
     sameSite: "lax",
     httpOnly: true,
-    secure: req.secure,
+    secure: isSecureRequest(req),
+    maxAge: 10 * 60 * 1000,
   });
 
   res.redirect(url);
@@ -89,6 +87,7 @@ router.get("/spotify/callback", withGlobalPreferences, async (req, res) => {
     let user = await getUserFromField("spotifyId", spotifyMe.id, false);
     if (!user) {
       if (!globalPreferences.allowRegistrations) {
+        res.clearCookie(OAUTH_COOKIE_NAME);
         return res.redirect(`${get("CLIENT_ENDPOINT")}/registrations-disabled`);
       }
       const nbUsers = await getUserCount();
@@ -109,18 +108,21 @@ router.get("/spotify/callback", withGlobalPreferences, async (req, res) => {
       { expiresIn: getWithDefault("COOKIE_VALIDITY_MS", "1h") as `${number}` },
     );
     storeTokenInCookie(req, res, token);
+    res.clearCookie(OAUTH_COOKIE_NAME);
+    return res.redirect(get("CLIENT_ENDPOINT"));
   } catch (e) {
     logger.error(e);
-  } finally {
     res.clearCookie(OAUTH_COOKIE_NAME);
+    const reason =
+      e instanceof Error && e.message === "State does not match"
+        ? "state_mismatch"
+        : "oauth_failed";
+    return res.redirect(`${get("CLIENT_ENDPOINT")}/login?error=${reason}`);
   }
-  return res.redirect(get("CLIENT_ENDPOINT"));
 });
 
 router.get("/spotify/me", logged, withHttpClient, async (req, res) => {
   const { client } = req as SpotifyRequest;
-
-  console.log("WYTFUDGZJDGHZAKJHDKJZHZDKJHAZJKDHZAJKDHJKAHZ");
 
   try {
     const me = await client.me();

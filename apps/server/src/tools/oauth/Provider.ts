@@ -1,4 +1,7 @@
-import { spotifyHttpClientFactory } from "../apis/queuedHttpClient.providers";
+import {
+  spotifyHttpClientFactory,
+  spotifyOAuthHttpClientFactory,
+} from "../apis/queuedHttpClient.providers";
 import { QueuedHttpClient } from "../apis/queueHttpClient";
 import { generateRandomString } from "../crypto";
 import { credentials } from "./credentials";
@@ -11,12 +14,16 @@ export interface Provider {
   ): Promise<{ accessToken: string; refreshToken?: string; expiresIn: number }>;
   refresh(
     refreshToken: string,
-  ): Promise<{ accessToken: string; expiresIn: number }>;
+  ): Promise<{
+    accessToken: string;
+    expiresIn: number;
+    refreshToken?: string;
+  }>;
   getHttpClient(accessToken: string): QueuedHttpClient;
 }
 
 export class Spotify implements Provider {
-  private readonly client = spotifyHttpClientFactory.createClient({});
+  private readonly client = spotifyOAuthHttpClientFactory.createClient({});
 
   constructor(
     private readonly clientId: string,
@@ -78,6 +85,9 @@ export class Spotify implements Provider {
     return {
       accessToken: data.access_token as string,
       expiresIn: Date.now() + data.expires_in * 1000,
+      ...(data.refresh_token
+        ? { refreshToken: data.refresh_token as string }
+        : {}),
     };
   }
 

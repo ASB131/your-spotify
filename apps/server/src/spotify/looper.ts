@@ -61,7 +61,7 @@ const loop = async (user: User) => {
       user._id.toString(),
       item.track.id,
       date,
-      30,
+      60,
     );
     if (duplicate.length === 0) {
       const isBlacklisted = user.settings.blacklistedArtists.find(

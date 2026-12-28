@@ -15,11 +15,15 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(
     LocalStorage.get(REMEMBER_ME_KEY) === "true",
   );
+  const loginError = new URLSearchParams(window.location.search).get("error");
 
   useEffect(() => {
     if (user) {
       navigate("/");
-    } else if (LocalStorage.get(REMEMBER_ME_KEY) === "true") {
+    } else if (
+      LocalStorage.get(REMEMBER_ME_KEY) === "true" &&
+      !new URLSearchParams(window.location.search).has("error")
+    ) {
       window.location.href = getSpotifyLogUrl();
     }
   }, [navigate, user]);
@@ -42,6 +46,13 @@ export default function Login() {
       <Text size="big" className={s.welcome}>
         To access your personal dashboard, please login with your account
       </Text>
+      {loginError ? (
+        <Text size="normal" className={s.welcome}>
+          {loginError === "state_mismatch"
+            ? "Login expired or was interrupted. Close other login tabs and try again."
+            : "Spotify login failed. Wait a moment if rate-limited, then try again."}
+        </Text>
+      ) : null}
       <div>
         <a className={s.link} href={getSpotifyLogUrl()}>
           Login

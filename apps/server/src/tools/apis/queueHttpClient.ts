@@ -1,3 +1,5 @@
+import { logger } from "../logger";
+
 export type RequestPriority = "normal" | "high";
 
 interface HttpClientRequestConfig {
@@ -46,6 +48,8 @@ export class HttpError extends Error {
 
 const DEFAULT_RETRY_429_MAX_ATTEMPTS = 5;
 const DEFAULT_RETRY_AFTER_MS = 1000;
+const MAX_RETRY_AFTER_MS = 5 * 60 * 1000;
+const MAX_RETRY_AFTER_HIGH_PRIORITY_MS = 30 * 1000;
 
 function createQueueState(): QueueState {
   return {
@@ -200,8 +204,19 @@ export class QueuedHttpClient {
       queueItem.retry429AttemptCount += 1;
       this.requeue(queueItem);
 
-      const retryAfterMs = this.parseRetryAfterHeader(response);
+      const parsedRetryAfterMs = this.parseRetryAfterHeader(response);
+      const cap =
+        queueItem.config.priority === "high"
+          ? MAX_RETRY_AFTER_HIGH_PRIORITY_MS
+          : MAX_RETRY_AFTER_MS;
+      const retryAfterMs = Math.min(parsedRetryAfterMs, cap);
+      if (parsedRetryAfterMs > cap) {
+        logger.warn(
+          `Spotify rate limit retry-after ${parsedRetryAfterMs}ms capped to ${retryAfterMs}ms`,
+        );
+      }
       await this.sleep(retryAfterMs);
+      return;
     }
 
     const data = await response.json();
