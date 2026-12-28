@@ -18,7 +18,6 @@ services:
       MONGO_ENDPOINT: mongodb://mongo:27017/your_spotify
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TIMEZONE: ${TIMEZONE:-Europe/London}
-      CORS: ${CORS:-}
     volumes:
       - ${SERVER_IMPORT_CACHE:-./cache/imports}:/tmp/imports
 

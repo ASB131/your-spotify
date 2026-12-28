@@ -26,9 +26,10 @@ app.set("trust proxy", 1);
 const ALLOW_ALL_CORS =
   "i-want-a-security-vulnerability-and-want-to-allow-all-origins";
 
-let corsValue: string[] | undefined = get("CORS")?.split(",") ?? [
-  new URL(get("CLIENT_ENDPOINT")).origin,
-];
+const rawCors = get("CORS")?.trim();
+let corsValue: string[] | undefined = rawCors
+  ? rawCors.split(",").map((origin) => origin.trim())
+  : [new URL(get("CLIENT_ENDPOINT")).origin];
 if (corsValue?.[0] === ALLOW_ALL_CORS) {
   corsValue = undefined;
 }
