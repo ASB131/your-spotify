@@ -262,7 +262,7 @@ export const getDiscoveryMetrics = async (
     },
   ]);
 
-  const top = mostReplayed?.[0];
+  const top = mostReplayed;
 
   return {
     plays,
@@ -284,9 +284,8 @@ export const getDiscoveryMetrics = async (
 export const getTopGenres = async (user: User, start: Date, end: Date) => {
   const rows = await InfosModel.aggregate<{
     _id: string;
-    count: number;
-    durationMs: number;
-    genres: string[];
+    plays: number;
+    minutes: number;
   }>([
     ...basicMatch(user._id, start, end),
     {
