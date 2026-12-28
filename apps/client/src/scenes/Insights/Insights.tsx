@@ -69,7 +69,7 @@ export default function Insights() {
   const dispatch = useAppDispatch();
   const now = new Date();
   const [reviewYear, setReviewYear] = useState(now.getFullYear());
-  const [reviewMonth, setReviewMonth] = useState<number | "">("");
+  const [reviewMonth, setReviewMonth] = useState<number | "all">("all");
   const [compareMode, setCompareMode] = useState<
     "previous_period" | "year_ago"
   >("previous_period");
@@ -92,7 +92,7 @@ export default function Insights() {
   const review = useAPI(
     api.insightsReview,
     reviewYear,
-    reviewMonth === "" ? undefined : reviewMonth,
+    reviewMonth === "all" ? undefined : reviewMonth,
   );
 
   const saveGoal = async () => {
@@ -143,14 +143,13 @@ export default function Insights() {
                     <Select
                       label="Month"
                       value={reviewMonth}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const v = e.target.value;
                         setReviewMonth(
-                          e.target.value === ""
-                            ? ""
-                            : Number(e.target.value),
-                        )
-                      }>
-                      <MenuItem value="">Full year</MenuItem>
+                          v === "all" ? "all" : Number(v),
+                        );
+                      }}>
+                      <MenuItem value="all">Full year</MenuItem>
                       {Array.from({ length: 12 }, (_, i) => (
                         <MenuItem key={i + 1} value={i + 1}>
                           {new Date(2000, i, 1).toLocaleString(undefined, {

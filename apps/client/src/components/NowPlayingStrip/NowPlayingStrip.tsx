@@ -23,7 +23,7 @@ export default function NowPlayingStrip() {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await api.nowPlaying();
+        const { data: res } = await api.nowPlaying();
         if (!cancelled) {
           setData(res.playing as NowPlayingPayload | null);
         }
